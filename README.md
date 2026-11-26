@@ -116,4 +116,5 @@ Accession: PRJNA1402444 and PRJNA1402306
 
 ## Repository versions
 ### Manuscript status: under review
-v1.0-submission – version used for initial manuscript submission
+**v1.0-submission** – Version of the scripts used for the initial manuscript submission.
+**v2.0-final** – Final version of the analysis scripts corresponding to the accepted manuscript, incorporating all changes made during peer review.
