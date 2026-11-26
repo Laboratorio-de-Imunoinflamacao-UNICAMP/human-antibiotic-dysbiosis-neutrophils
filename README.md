@@ -7,9 +7,11 @@ Code and analysis workflows for the manuscript on antibiotic-induced gut dysbios
 
 This repository contains the computational workflows used to process and analyze sequencing datasets generated in the study:
 
-### “Short-term antibiotic treatment alters human blood neutrophil activation and gene regulation (https://doi.org/10.1186/s40168-026-02586-4)”
+### “Short-term antibiotic treatment alters human blood neutrophil activation and gene regulation”
 
 The project investigates how acute perturbation of the gut microbiota influences human neutrophil biology by integrating microbiome, transcriptomic, and chromatin accessibility profiling.
+
+Pereira, B.T.N., de Oliveira, S., Souza-Almeida, G. et al. Short-term antibiotic treatment alters human blood neutrophil activation and gene regulation. Microbiome (2026). https://doi.org/10.1186/s40168-026-02586-4
 
 <br>
 
