@@ -14,25 +14,28 @@
 ## =========================================================
 
 suppressPackageStartupMessages({
-  library(MicrobiotaProcess)
-  library(ggplot2)
+  library(ggpp)
   library(dplyr)
-  library(tibble)
   library(tidyr)
   library(purrr)
-  library(patchwork)
+  library(ggside)
+  library(tibble)
+  library(ggplot2)
+  library(svglite)
   library(openxlsx)
+  library(patchwork)
+  library(MicrobiotaProcess)
 })
 
 ## =========================================================
 ## 2. Define input and output paths
 ## =========================================================
 
-input_file <- "16S_rRNA/results/intermediate/mpse_curated.rds"
+input_file <- "results/intermediate/mpse_organized.rds"
 
-out_dir_intermediate <- "16S_rRNA/results/intermediate"
-out_dir_tables       <- "16S_rRNA/results/tables"
-out_dir_figures      <- "16S_rRNA/results/figures"
+out_dir_intermediate <- "results/intermediate"
+out_dir_tables       <- "results/tables"
+out_dir_figures      <- "results/figures"
 
 if (!dir.exists(out_dir_intermediate)) dir.create(out_dir_intermediate, recursive = TRUE)
 if (!dir.exists(out_dir_tables)) dir.create(out_dir_tables, recursive = TRUE)
@@ -44,14 +47,11 @@ if (!dir.exists(out_dir_figures)) dir.create(out_dir_figures, recursive = TRUE)
 
 mpse <- readRDS(input_file)
 
-message("Curated MPSE object loaded successfully.")
-
 ## =========================================================
 ## 4. Rarefaction
 ## =========================================================
 
 mpse <- mp_rrarefy(mpse)
-message("Rarefaction completed successfully.")
 
 mpse <- mp_cal_rarecurve(
   mpse,
@@ -59,20 +59,18 @@ mpse <- mp_cal_rarecurve(
   chunks = 1000
 )
 
-message("Rarefaction curves calculated successfully.")
-
 ## =========================================================
 ## 5. Plot rarefaction curves
 ## =========================================================
 
 condition_colors_fill <- c(
-  "Pre-Abx"  = "#3C548866",
-  "Post-Abx" = "#87255B66"
+  "Pre-Abx"  = "#87255B66",
+  "Post-Abx" = "#3C548866"
 )
 
 condition_colors_line <- c(
-  "Pre-Abx"  = "#3C548866",
-  "Post-Abx" = "#87255B66"
+  "Pre-Abx"  = "#87255B66",
+  "Post-Abx" = "#3C548866"
 )
 
 p_rarefaction_samples <- mpse %>%
@@ -135,14 +133,11 @@ writeData(wb_asv, "Rarefied-Abundance", ASV_RAb)
 asv_outfile <- file.path(out_dir_tables, "ASV_tables.xlsx")
 saveWorkbook(wb_asv, asv_outfile, overwrite = TRUE)
 
-message("ASV tables exported to: ", asv_outfile)
-
 ## =========================================================
 ## 7. Alpha diversity
 ## =========================================================
 
 mpse <- mp_cal_alpha(mpse, .abundance = RareAbundance)
-message("Alpha diversity metrics calculated successfully.")
 
 p_alpha <- mpse %>%
   mp_plot_alpha(
@@ -153,15 +148,52 @@ p_alpha <- mpse %>%
     textsize = 3.5,
     comparisons = list(c("Pre-Abx", "Post-Abx"))
   ) +
-  scale_fill_manual(values = c("#3C548866", "#87255B66"), guide = "none") +
-  scale_color_manual(values = c("#3C548866", "#87255B66"), guide = "none")
+  scale_fill_manual(values = c("#87255B66", "#3C548766"), guide = "none") +
+  scale_color_manual(values = c("#87255B66", "#3C548766"), guide = "none")
 
+
+## =========================================================
+## Save alpha-diversity plot
+## =========================================================
+
+# TIFF - high resolution
+ggsave(
+  filename = file.path(
+    out_dir_figures,
+    "alpha_diversity.tiff"
+  ),
+  plot = p_alpha,
+  width = 9,
+  height = 4.5,
+  units = "in",
+  dpi = 600,
+  compression = "lzw"
+)
+
+# SVG - vector format
+ggsave(
+  filename = file.path(
+    out_dir_figures,
+    "alpha_diversity.svg"
+  ),
+  plot = p_alpha,
+  width = 9,
+  height = 4.5,
+  units = "in",
+  device = "svg"
+)
+
+# PDF
 ggsave(
   filename = file.path(out_dir_figures, "alpha_diversity.pdf"),
   plot = p_alpha,
   width = 9,
   height = 4.5
 )
+
+## =========================================================
+## Alpha-diversity table
+## =========================================================
 
 alpha_df <- tibble(
   SampleID   = rownames(colData(mpse)),
@@ -183,7 +215,6 @@ mpse <- mp_decostand(mpse, .abundance = Abundance)
 mpse <- mp_cal_dist(mpse, .abundance = hellinger, distmethod = "bray")
 mpse <- mp_cal_pcoa(mpse, .abundance = hellinger, distmethod = "bray")
 
-message("Beta diversity and PCoA calculated successfully.")
 
 mpse <- mp_adonis(
   mpse,
@@ -207,9 +238,41 @@ p_beta <- mpse %>%
     show.legend = FALSE,
     show.adonis = TRUE
   ) +
-  scale_fill_manual(values = c("#3C548866", "#87255B66")) +
-  scale_color_manual(values = c("#3C548866", "#87255B66"))
+  scale_fill_manual(values = c("#87255B66", "#3C548866")) +
+  scale_color_manual(values = c("#87255B66", "#3C548866"))
 
+## =========================================================
+## Save alpha-diversity plot
+## =========================================================
+
+# TIFF - high resolution
+ggsave(
+  filename = file.path(
+    out_dir_figures,
+    "beta_diversity_pcoa_bray.tiff"
+  ),
+  plot = p_beta,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 600,
+  compression = "lzw"
+)
+
+# SVG - vector format
+ggsave(
+  filename = file.path(
+    out_dir_figures,
+    "beta_diversity_pcoa_bray.svg"
+  ),
+  plot = p_beta,
+  width = 8,
+  height = 6,
+  units = "in",
+  device = "svg"
+)
+
+# PDF
 ggsave(
   filename = file.path(out_dir_figures, "beta_diversity_pcoa_bray.pdf"),
   plot = p_beta,
@@ -263,7 +326,6 @@ writeData(wb_div, "Adonis_Permanova", adonis)
 div_outfile <- file.path(out_dir_tables, "microbiome_diversity.xlsx")
 saveWorkbook(wb_div, div_outfile, overwrite = TRUE)
 
-message("Diversity tables exported to: ", div_outfile)
 
 ## =========================================================
 ## 11. Save processed object for downstream analyses
@@ -271,5 +333,6 @@ message("Diversity tables exported to: ", div_outfile)
 
 saveRDS(mpse, file.path(out_dir_intermediate, "mpse_diversity.rds"))
 
-message("Processed MPSE object saved to: ",
-        file.path(out_dir_intermediate, "mpse_diversity.rds"))
+## =========================================================
+## END OF SCRIPT
+## =========================================================

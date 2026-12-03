@@ -14,23 +14,26 @@
 ## =========================================================
 
 suppressPackageStartupMessages({
-  library(MicrobiotaProcess)
-  library(ggplot2)
+  library(purrr)
   library(dplyr)
   library(tidyr)
   library(tibble)
-  library(purrr)
+  library(forcats)
+  library(ggplot2)
+  library(svglite)
   library(openxlsx)
+  library(ggalluvial)
+  library(MicrobiotaProcess)
 })
 
 ## =========================================================
 ## 2. Define input and output paths
 ## =========================================================
 
-input_file <- "16S_rRNA/results/intermediate/mpse_diversity.rds"
+input_file <- "results/intermediate/mpse_diversity.rds"
 
-out_dir_tables  <- "16S_rRNA/results/tables/taxonomic_composition"
-out_dir_figures <- "16S_rRNA/results/figures/taxonomic_composition"
+out_dir_tables  <- "results/tables/taxonomic_composition"
+out_dir_figures <- "results/figures/taxonomic_composition"
 
 if (!dir.exists(out_dir_tables)) dir.create(out_dir_tables, recursive = TRUE)
 if (!dir.exists(out_dir_figures)) dir.create(out_dir_figures, recursive = TRUE)
@@ -40,8 +43,6 @@ if (!dir.exists(out_dir_figures)) dir.create(out_dir_figures, recursive = TRUE)
 ## =========================================================
 
 mpse <- readRDS(input_file)
-
-message("Processed MPSE object loaded successfully.")
 
 ## =========================================================
 ## 4. Calculate relative abundance
@@ -56,7 +57,6 @@ mpse <- mpse %>%
     .group = condition
   )
 
-message("Relative abundance calculated by sample and by condition.")
 
 ## =========================================================
 ## 5. Define helper function to extract relative abundance
@@ -141,7 +141,6 @@ taxa_tables <- list(
   Genus  = genus_tables
 )
 
-message("Relative abundance tables extracted successfully.")
 
 ## =========================================================
 ## 7. Export relative abundance tables to Excel
@@ -159,8 +158,6 @@ for (taxon in names(taxa_tables)) {
   outfile <- file.path(out_dir_tables, paste0("relative_abundance_", taxon, ".xlsx"))
   saveWorkbook(wb, file = outfile, overwrite = TRUE)
 }
-
-message("Relative abundance Excel files exported successfully.")
 
 ## =========================================================
 ## 8. Define plotting order and labels
@@ -199,7 +196,21 @@ make_abundance_plots <- function(mpse_obj, tax_level, topn) {
       relative = TRUE,
       order.by.feature = FALSE
     ) +
-    scale_x_discrete(limits = plot_order, labels = plot_label)
+    facet_grid(
+      ~ condition,
+      scales = "free_x",
+      space = "free_x"
+    ) +
+    scale_x_discrete(
+      labels = function(x) {
+        gsub("_T[12]$", "", x)
+      },
+      drop = TRUE
+    ) +
+    labs(
+      x = NULL,
+      y = "Relative Abundance (%)"
+    )
   
   p_group <- mpse_obj %>%
     mp_plot_abundance(
@@ -227,85 +238,137 @@ family_plots <- make_abundance_plots(mpse, "Family", topn = 10)
 genus_plots  <- make_abundance_plots(mpse, "Genus",  topn = 20)
 
 ## =========================================================
-## 11. Save plots
+## 11. Define helper function to save plots
 ## =========================================================
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_phylum_per_sample.pdf"),
+save_taxonomic_plot <- function(
+    plot,
+    filename_base,
+    width,
+    height,
+    out_dir = out_dir_figures
+) {
+  
+  # PDF
+  ggsave(
+    filename = file.path(
+      out_dir,
+      paste0(filename_base, ".pdf")
+    ),
+    plot = plot,
+    width = width,
+    height = height,
+    units = "in"
+  )
+  
+  # SVG
+  ggsave(
+    filename = file.path(
+      out_dir,
+      paste0(filename_base, ".svg")
+    ),
+    plot = plot,
+    width = width,
+    height = height,
+    units = "in",
+    device = "svg"
+  )
+  
+  # TIFF
+  ggsave(
+    filename = file.path(
+      out_dir,
+      paste0(filename_base, ".tiff")
+    ),
+    plot = plot,
+    width = width,
+    height = height,
+    units = "in",
+    dpi = 600,
+    compression = "lzw"
+  )
+}
+
+## =========================================================
+## 12. Save plots
+## =========================================================
+
+save_taxonomic_plot(
   plot = phylum_plots$per_sample,
+  filename_base = "taxonomic_composition_phylum_per_sample",
   width = 10,
   height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_phylum_per_group.pdf"),
+save_taxonomic_plot(
   plot = phylum_plots$per_group,
-  width = 5,
-  height = 4
+  filename_base = "taxonomic_composition_phylum_per_group",
+  width = 8,
+  height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_class_per_sample.pdf"),
+save_taxonomic_plot(
   plot = class_plots$per_sample,
+  filename_base = "taxonomic_composition_class_per_sample",
   width = 10,
   height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_class_per_group.pdf"),
+save_taxonomic_plot(
   plot = class_plots$per_group,
-  width = 5,
-  height = 4
+  filename_base = "taxonomic_composition_class_per_group",
+  width = 8,
+  height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_order_per_sample.pdf"),
+save_taxonomic_plot(
   plot = order_plots$per_sample,
+  filename_base = "taxonomic_composition_order_per_sample",
   width = 10,
   height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_order_per_group.pdf"),
+save_taxonomic_plot(
   plot = order_plots$per_group,
-  width = 5,
-  height = 4
+  filename_base = "taxonomic_composition_order_per_group",
+  width = 8,
+  height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_family_per_sample.pdf"),
+save_taxonomic_plot(
   plot = family_plots$per_sample,
+  filename_base = "taxonomic_composition_family_per_sample",
   width = 10,
   height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_family_per_group.pdf"),
+save_taxonomic_plot(
   plot = family_plots$per_group,
-  width = 5,
-  height = 4
+  filename_base = "taxonomic_composition_family_per_group",
+  width = 8,
+  height = 5
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_genus_per_sample.pdf"),
+save_taxonomic_plot(
   plot = genus_plots$per_sample,
+  filename_base = "taxonomic_composition_genus_per_sample",
   width = 10,
   height = 6
 )
 
-ggsave(
-  filename = file.path(out_dir_figures, "taxonomic_composition_genus_per_group.pdf"),
+save_taxonomic_plot(
   plot = genus_plots$per_group,
-  width = 5,
+  filename_base = "taxonomic_composition_genus_per_group",
+  width = 8,
   height = 5
 )
 
-message("Taxonomic composition plots exported successfully.")
-
 ## =========================================================
-## 12. Save processed object for downstream analyses
+## 13. Save processed object for downstream analyses
 ## =========================================================
 
-saveRDS(mpse, file.path("16S_rRNA/results/intermediate", "mpse_taxonomy.rds"))
+saveRDS(mpse, file.path("results/intermediate", "mpse_taxonomy.rds"))
 
-message("Processed MPSE object saved to: 16S_rRNA/results/intermediate/mpse_taxonomy.rds")
+# =========================================================
+## END OF SCRIPT
+## =========================================================

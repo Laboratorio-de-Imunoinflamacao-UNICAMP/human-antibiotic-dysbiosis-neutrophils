@@ -15,58 +15,96 @@
 ## =========================================================
 
 suppressPackageStartupMessages({
-  library(phyloseq)
-  library(MicrobiotaProcess)
   library(mia)
-  library(qiime2R)
   library(dplyr)
   library(tibble)
+  library(qiime2R)
+  library(microViz)
   library(openxlsx)
+  library(phyloseq)
+  library(MicrobiotaProcess)
 })
+
 
 ## =========================================================
 ## 2. Define input and output paths
 ## =========================================================
 
-phyloseq_path <- "16S_rRNA/pipeline/Nextflow/phyloseq/dada2_phyloseq.rds"
-tree_path     <- "16S_rRNA/pipeline/Nextflow/qiime2/phylogenetic_tree/tree.nwk"
+phyloseq_path <- "phyloseq/dada2_phyloseq.rds"
+tree_path     <- "qiime2/phylogenetic_tree/tree.nwk"
 
-out_dir          <- "16S_rRNA/results/intermediate"
-out_tables_dir   <- "16S_rRNA/results/tables"
+out_dir        <- "results/intermediate"
+out_tables_dir <- "results/tables"
 
-if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
-if (!dir.exists(out_tables_dir)) dir.create(out_tables_dir, recursive = TRUE)
+if (!dir.exists(out_dir)) {
+  dir.create(out_dir, recursive = TRUE)
+}
+
+if (!dir.exists(out_tables_dir)) {
+  dir.create(out_tables_dir, recursive = TRUE)
+}
+
 
 ## =========================================================
 ## 3. Define sample naming and ordering
 ## =========================================================
 
 # "S3T1" and "S3T2" samples were switched in the original input.
-# The mapping below restores the correct sample labels.
+# The mapping below restores the correct biological sample labels.
 sample_labels <- c(
-  "M061"  = "S6_T1",  "M071"  = "S7_T1",  "M081"  = "S8_T1",  "M091"  = "S9_T1",
-  "M101"  = "S10_T1", "M111"  = "S11_T1", "M121"  = "S12_T1", "M131"  = "S13_T1",
-  "S15T1" = "S15_T1", "S16T1" = "S16_T1", "S2T1"  = "S2_T1",  "S3T1"  = "S3_T2",
-  "S4T1"  = "S4_T1",  "S5T1"  = "S5_T1",
+  "M061"  = "S6_T1",
+  "M071"  = "S7_T1",
+  "M081"  = "S8_T1",
+  "M091"  = "S9_T1",
+  "M101"  = "S10_T1",
+  "M111"  = "S11_T1",
+  "M121"  = "S12_T1",
+  "M131"  = "S13_T1",
+  "S15T1" = "S15_T1",
+  "S16T1" = "S16_T1",
+  "S2T1"  = "S2_T1",
+  "S3T1"  = "S3_T2",
+  "S4T1"  = "S4_T1",
+  "S5T1"  = "S5_T1",
   
-  "M062"  = "S6_T2",  "M072"  = "S7_T2",  "M082"  = "S8_T2",  "M092"  = "S9_T2",
-  "M102"  = "S10_T2", "M112"  = "S11_T2", "M122"  = "S12_T2", "M132"  = "S13_T2",
-  "S15T2" = "S15_T2", "S16T2" = "S16_T2", "S2T2"  = "S2_T2",  "S3T2"  = "S3_T1",
-  "S4T2"  = "S4_T2",  "S5T2"  = "S5_T2"
+  "M062"  = "S6_T2",
+  "M072"  = "S7_T2",
+  "M082"  = "S8_T2",
+  "M092"  = "S9_T2",
+  "M102"  = "S10_T2",
+  "M112"  = "S11_T2",
+  "M122"  = "S12_T2",
+  "M132"  = "S13_T2",
+  "S15T2" = "S15_T2",
+  "S16T2" = "S16_T2",
+  "S2T2"  = "S2_T2",
+  "S3T2"  = "S3_T1",
+  "S4T2"  = "S4_T2",
+  "S5T2"  = "S5_T2"
 )
 
 sample_order <- c(
-  "S2_T1",  "S2_T2",  "S3_T1",  "S3_T2",  "S4_T1",  "S4_T2",
-  "S5_T1",  "S5_T2",  "S6_T1",  "S6_T2",  "S7_T1",  "S7_T2",
-  "S8_T1",  "S8_T2",  "S9_T1",  "S9_T2",  "S10_T1", "S10_T2",
-  "S11_T1", "S11_T2", "S12_T1", "S12_T2", "S13_T1", "S13_T2",
-  "S15_T1", "S15_T2", "S16_T1", "S16_T2"
+  "S2_T1",  "S2_T2",
+  "S3_T1",  "S3_T2",
+  "S4_T1",  "S4_T2",
+  "S5_T1",  "S5_T2",
+  "S6_T1",  "S6_T2",
+  "S7_T1",  "S7_T2",
+  "S8_T1",  "S8_T2",
+  "S9_T1",  "S9_T2",
+  "S10_T1", "S10_T2",
+  "S11_T1", "S11_T2",
+  "S12_T1", "S12_T2",
+  "S13_T1", "S13_T2",
+  "S15_T1", "S15_T2",
+  "S16_T1", "S16_T2"
 )
 
 subject_order <- c(
   "S2", "S3", "S4", "S5", "S6", "S7", "S8",
   "S9", "S10", "S11", "S12", "S13", "S15", "S16"
 )
+
 
 ## =========================================================
 ## 4. Import phyloseq object and phylogenetic tree
@@ -76,6 +114,7 @@ ps_raw <- readRDS(phyloseq_path)
 tree   <- read_tree(tree_path)
 
 ps <- merge_phyloseq(ps_raw, tree)
+
 
 ## =========================================================
 ## 5. Curate taxonomy table
@@ -93,125 +132,283 @@ ps <- ps %>%
     )
   )
 
-message("Phyloseq object successfully imported and curated.")
 
 ## =========================================================
-## 6. Convert phyloseq to MPSE object
+## 6. Recode condition labels
+## =========================================================
+
+# If required for older input files:
+#
+# sample_data(ps)$condition <- dplyr::recode(
+#   as.character(sample_data(ps)$condition),
+#   "Control" = "Pre-Abx",
+#   "Treated" = "Post-Abx"
+# )
+
+sample_data(ps)$condition <- factor(
+  sample_data(ps)$condition,
+  levels = c("Pre-Abx", "Post-Abx")
+)
+
+
+## =========================================================
+## 7. Rename sample IDs
+## =========================================================
+
+old_sample_names <- sample_names(ps)
+new_sample_names <- unname(sample_labels[old_sample_names])
+
+if (any(is.na(new_sample_names))) {
+  
+  missing_ids <- old_sample_names[is.na(new_sample_names)]
+  
+  stop(
+    "Missing sample label mapping for: ",
+    paste(missing_ids, collapse = ", ")
+  )
+}
+
+if (anyDuplicated(new_sample_names)) {
+  stop("Duplicated sample names generated by sample_labels.")
+}
+
+sample_names(ps) <- new_sample_names
+
+
+## =========================================================
+## 8. Correct condition for switched S3 samples
+## =========================================================
+
+# S3T1 and S3T2 were biologically inverted in the original input.
+# After correcting their sample identities:
+#
+# S3_T1 = Pre-Abx
+# S3_T2 = Post-Abx
+
+sample_data(ps)["S3_T1", "condition"] <- "Pre-Abx"
+sample_data(ps)["S3_T2", "condition"] <- "Post-Abx"
+
+sample_data(ps)$condition <- factor(
+  sample_data(ps)$condition,
+  levels = c("Pre-Abx", "Post-Abx")
+)
+
+
+## =========================================================
+## 9. Add subject variable
+## =========================================================
+
+sample_data(ps)$subject <- factor(
+  gsub("_T[12]$", "", sample_names(ps)),
+  levels = subject_order
+)
+
+if (any(is.na(sample_data(ps)$subject))) {
+  stop("Subject assignment failed for one or more samples.")
+}
+
+
+## =========================================================
+## 10. Check curated phyloseq sample metadata
+## =========================================================
+
+if (!setequal(sample_names(ps), sample_order)) {
+  
+  missing_samples <- setdiff(sample_order, sample_names(ps))
+  extra_samples   <- setdiff(sample_names(ps), sample_order)
+  
+  stop(
+    "Final phyloseq sample IDs do not match the expected sample set.\n",
+    "Missing: ",
+    paste(missing_samples, collapse = ", "),
+    "\nExtra: ",
+    paste(extra_samples, collapse = ", ")
+  )
+}
+
+# Final sample IDs should encode the expected biological condition
+expected_condition <- ifelse(
+  grepl("_T1$", sample_names(ps)),
+  "Pre-Abx",
+  "Post-Abx"
+)
+
+observed_condition <- as.character(
+  sample_data(ps)$condition
+)
+
+if (!identical(observed_condition, expected_condition)) {
+  
+  inconsistent_samples <- sample_names(ps)[
+    observed_condition != expected_condition
+  ]
+  
+  stop(
+    "Condition is inconsistent with corrected sample ID for: ",
+    paste(inconsistent_samples, collapse = ", ")
+  )
+}
+
+
+## =========================================================
+## 11. Convert phyloseq to MPSE object
 ## =========================================================
 
 mpse <- as.MPSE(ps)
 
-if (!exists("mpse")) {
-  stop("MPSE object could not be created. Check the phyloseq object.")
+
+## =========================================================
+## 12. Reorder samples in MPSE
+## =========================================================
+
+# Check that the MPSE contains exactly the expected samples
+if (!setequal(colnames(mpse), sample_order)) {
+  
+  missing_samples <- setdiff(sample_order, colnames(mpse))
+  extra_samples   <- setdiff(colnames(mpse), sample_order)
+  
+  stop(
+    "MPSE sample IDs do not match the expected sample set.\n",
+    "Missing: ",
+    paste(missing_samples, collapse = ", "),
+    "\nExtra: ",
+    paste(extra_samples, collapse = ", ")
+  )
 }
 
-message("MPSE object successfully created.")
+# IMPORTANT:
+# Reorder the entire MPSE object.
+# Do not manually replace colData rownames, because that would
+# relabel metadata without moving the corresponding observations.
+mpse <- mpse[, sample_order]
+
 
 ## =========================================================
-## 7. Recode condition labels
+## 13. Update subject variable in MPSE
 ## =========================================================
 
-condition_vec <- mpse@colData@listData[["condition"]]
-condition_vec[condition_vec == "Control"] <- "Pre-Abx"
-condition_vec[condition_vec == "Treated"] <- "Post-Abx"
-
-mpse@colData@listData[["condition"]] <- factor(
-  condition_vec,
-  levels = c("Pre-Abx", "Post-Abx")
-)
-
-## =========================================================
-## 8. Rename sample IDs
-## =========================================================
-
-old_sample_names <- mpse@colData@rownames
-new_sample_names <- unname(sample_labels[old_sample_names])
-
-if (any(is.na(new_sample_names))) {
-  missing_ids <- old_sample_names[is.na(new_sample_names)]
-  stop("Missing sample label mapping for: ", paste(missing_ids, collapse = ", "))
-}
-
-# Rename colData rownames
-mpse@colData@rownames <- new_sample_names
-
-# Rename assay column names
-for (assay_name in names(mpse@assays@data@listData)) {
-  assay <- mpse@assays@data@listData[[assay_name]]
-  
-  if (!is.null(colnames(assay))) {
-    assay_old_names <- colnames(assay)
-    assay_new_names <- unname(sample_labels[assay_old_names])
-    
-    if (any(is.na(assay_new_names))) {
-      missing_ids <- assay_old_names[is.na(assay_new_names)]
-      stop(
-        "Missing assay sample label mapping in assay '",
-        assay_name, "' for: ",
-        paste(missing_ids, collapse = ", ")
-      )
-    }
-    
-    colnames(assay) <- assay_new_names
-  }
-  
-  mpse@assays@data@listData[[assay_name]] <- assay
-}
-
-## =========================================================
-## 9. Add subject variable and reorder samples
-## =========================================================
-
-subject_map <- setNames(
-  gsub("_T[12]$", "", sample_order),
-  sample_order
-)
-
-# Reorder colData
-mpse@colData@rownames <- sample_order
-
-# Reorder assay columns
-for (assay_name in names(mpse@assays@data@listData)) {
-  assay <- mpse@assays@data@listData[[assay_name]]
-  
-  if (!is.null(colnames(assay))) {
-    assay <- assay[, sample_order, drop = FALSE]
-  }
-  
-  mpse@assays@data@listData[[assay_name]] <- assay
-}
-
-# Add ordered subject factor
-mpse@colData@listData[["subject"]] <- factor(
-  subject_map[mpse@colData@rownames],
+colData(mpse)$subject <- factor(
+  gsub("_T[12]$", "", colnames(mpse)),
   levels = subject_order
 )
 
-message("Sample names, condition labels, and subject order successfully curated.")
 
 ## =========================================================
-## 10. Export abundance tables
+## 14. Final MPSE consistency checks
 ## =========================================================
 
-ASV_Ab <- as.data.frame(mpse@assays@data@listData[["Abundance"]]) %>%
+# Check sample order
+if (!identical(colnames(mpse), sample_order)) {
+  stop("MPSE sample order does not match sample_order.")
+}
+
+# Check colData order
+if (!identical(rownames(colData(mpse)), sample_order)) {
+  stop("MPSE colData order does not match sample_order.")
+}
+
+# Check condition after reordering
+expected_condition <- ifelse(
+  grepl("_T1$", colnames(mpse)),
+  "Pre-Abx",
+  "Post-Abx"
+)
+
+observed_condition <- as.character(
+  colData(mpse)$condition
+)
+
+if (!identical(observed_condition, expected_condition)) {
+  
+  inconsistent_samples <- colnames(mpse)[
+    observed_condition != expected_condition
+  ]
+  
+  stop(
+    "MPSE condition mismatch detected for: ",
+    paste(inconsistent_samples, collapse = ", ")
+  )
+}
+
+# Check subject assignment
+expected_subject <- gsub(
+  "_T[12]$",
+  "",
+  colnames(mpse)
+)
+
+observed_subject <- as.character(
+  colData(mpse)$subject
+)
+
+if (!identical(observed_subject, expected_subject)) {
+  
+  inconsistent_samples <- colnames(mpse)[
+    observed_subject != expected_subject
+  ]
+  
+  stop(
+    "MPSE subject mismatch detected for: ",
+    paste(inconsistent_samples, collapse = ", ")
+  )
+}
+
+
+## =========================================================
+## 15. Export abundance tables
+## =========================================================
+
+ASV_Ab <- as.data.frame(
+  assay(mpse, "Abundance")
+) %>%
   rownames_to_column(var = "ASV")
 
 wb <- createWorkbook()
-addWorksheet(wb, "Unrarefied-Abundance")
-writeData(wb, "Unrarefied-Abundance", ASV_Ab)
 
-xlsx_out <- file.path(out_tables_dir, "ASV_tables.xlsx")
-saveWorkbook(wb, xlsx_out, overwrite = TRUE)
+addWorksheet(
+  wb,
+  "Unrarefied-Abundance"
+)
 
-message("ASV abundance table exported to: ", xlsx_out)
+writeData(
+  wb,
+  "Unrarefied-Abundance",
+  ASV_Ab
+)
+
+xlsx_out <- file.path(
+  out_tables_dir,
+  "ASV_tables.xlsx"
+)
+
+saveWorkbook(
+  wb,
+  xlsx_out,
+  overwrite = TRUE
+)
+
 
 ## =========================================================
-## 11. Save curated objects
+## 16. Save curated objects
 ## =========================================================
 
-saveRDS(ps,   file.path(out_dir, "phyloseq_curated.rds"))
-saveRDS(mpse, file.path(out_dir, "mpse_curated.rds"))
+saveRDS(
+  ps,
+  file.path(
+    out_dir,
+    "phyloseq_organized.rds"
+  )
+)
 
-message("Curated objects saved successfully:")
-message("- ", file.path(out_dir, "phyloseq_curated.rds"))
-message("- ", file.path(out_dir, "mpse_curated.rds"))
+saveRDS(
+  mpse,
+  file.path(
+    out_dir,
+    "mpse_organized.rds"
+  )
+)
+
+
+## =========================================================
+## END OF SCRIPT
+## =========================================================
