@@ -62,7 +62,7 @@ Main steps include:
 - Alpha diversity analysis
 - Beta diversity analysis
 - Taxonomic composition visualization
-- taxon-level differential abundance analysis using ALDEx2
+- taxon-level differential abundance analysis using MaAsLin 3
 - PICRUSt2-based functional prediction and differential pathway abundance analysis
 
 The full analysis workflow is available in ```scripts/*``` and ```notebooks/16S_microbiota_analysis.Rmd```
